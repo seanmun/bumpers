@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Game } from "@/game/game";
+import Link from "next/link";
+import { GolfGame } from "@/game/golf";
 import { relativeToPar } from "@/game/scoring";
 import { FineAim, PowerBar, SpinControl } from "./Controls";
 import { Scorecard } from "./Scorecard";
 import { Scene } from "./scene/Scene";
 
 export default function PoolGolf() {
-  const [game] = useState(() => new Game());
+  const [game] = useState(() => new GolfGame());
   const ui = useSyncExternalStore(game.subscribe, game.getUi);
   const { holes } = game.course;
   const hole = holes[ui.hole];
@@ -35,7 +36,9 @@ export default function PoolGolf() {
     <div className="app">
       <header>
         <div>
-          <div className="eyebrow">{game.course.name}</div>
+          <div className="eyebrow">
+            <Link href="/">&#8249; Games</Link> &middot; Golf &middot; {game.course.name}
+          </div>
           <div className="title">
             <button className="nav" aria-label="Previous hole" onClick={() => game.loadHole(ui.hole - 1)}>
               &#8249;
@@ -63,7 +66,7 @@ export default function PoolGolf() {
       </header>
 
       <div className="stage">
-        <Scene game={game} layout={ui.hole} />
+        <Scene game={game} hazards={game.hazards} />
         <button className="viewBtn" onClick={() => game.toggleOverhead()}>
           {ui.overhead ? "Cue view" : "Overhead"}
         </button>

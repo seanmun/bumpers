@@ -5,6 +5,8 @@ import { atRest, makeBall, PHYS, step, strike, type Ball } from "./physics";
 import { buildRack } from "./rack";
 import { logPocket, newShotLog, resolveShot } from "./rules";
 import { POCKETS, R } from "./table";
+import { rackNumbers, rackSpots } from "./runout";
+import { scoreRack } from "./runout-scoring";
 
 /** Run until everything stops. Returns the ids of pocketed balls with their pocket. */
 function run(balls: Ball[], maxSeconds = 30): Array<[number, number]> {
@@ -184,5 +186,47 @@ describe("rules", () => {
     g.cue.y = z.y;
     g.objs.forEach((b) => (b.on = false));
     expect(g.resolve(newShotLog())).toMatchObject({ water: false, penalty: 0, cleared: true });
+  });
+});
+
+describe("rocket run-out", () => {
+  const base = { game: "rro11" as const, breakResult: "made" as const, tookBallInHand: false, solids: 0, stripes: 0, eightLegal: false };
+
+  it("scores the five outcomes as published", () => {
+    expect(scoreRack({ ...base, stripes: 5, eightLegal: true })).toMatchObject({ points: 200, outcome: "break_and_run" });
+    expect(scoreRack({ ...base, breakResult: "dry", solids: 5, eightLegal: true })).toMatchObject({ points: 150 });
+    expect(scoreRack({ ...base, tookBallInHand: true, stripes: 5, eightLegal: true })).toMatchObject({ points: 100, balls: 6 });
+    expect(scoreRack({ ...base, breakResult: "scratch", solids: 5, eightLegal: true })).toMatchObject({ points: 60, outcome: "salvage" });
+    expect(scoreRack({ ...base, solids: 3, stripes: 1 })).toMatchObject({ points: 30, outcome: "incomplete" });
+    expect(scoreRack({ ...base, game: "rro9", solids: 4, eightLegal: true })).toMatchObject({ points: 200 });
+  });
+
+  it("racks by the rule: lowest balls top and bottom, mixed corners, 8 in the middle", () => {
+    for (const [variant, corners, eight] of [["rro9", [3, 5], 4], ["rro11", [6, 9], 4]] as const) {
+      for (let i = 0; i < 20; i++) {
+        const n = rackNumbers(variant);
+        const suit = variant === "rro9" ? 4 : 5;
+        expect(n).toHaveLength(2 * suit + 1);
+        expect(new Set(n).size).toBe(n.length);
+        expect([n[0], n[n.length - 1]].sort((a, b) => a - b)).toEqual([1, 9]);
+        expect(n[eight]).toBe(8);
+        expect(n[corners[0]] < 8).not.toBe(n[corners[1]] < 8);
+        expect(n.filter((x) => x < 8)).toHaveLength(suit);
+      }
+      const spots = rackSpots(variant);
+      for (let a = 0; a < spots.length; a++) {
+        for (let b = a + 1; b < spots.length; b++) {
+          expect(Math.hypot(spots[a].x - spots[b].x, spots[a].y - spots[b].y)).toBeGreaterThan(2 * R);
+        }
+      }
+    }
+  });
+
+  it("scatters the rack on a hard break and everything comes to rest", () => {
+    const balls = [makeBall(0, 50, 40), ...rackSpots("rro11").map((p, k) => makeBall(k + 1, p.x, p.y))];
+    strike(balls[0], 0, 1, PHYS.V_MAX, 0, 0);
+    run(balls, 60);
+    const moved = balls.slice(1).filter((b, k) => !b.on || Math.hypot(b.x - rackSpots("rro11")[k].x, b.y - rackSpots("rro11")[k].y) > 5);
+    expect(moved.length).toBeGreaterThanOrEqual(8);
   });
 });

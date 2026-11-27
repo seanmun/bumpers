@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type PointerEvent } from "react";
-import type { Game } from "@/game/game";
+import type { TableGame as Game } from "@/game/table-game";
 
 function capture(e: PointerEvent<HTMLElement>) {
   e.preventDefault();

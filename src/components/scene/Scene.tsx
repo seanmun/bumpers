@@ -1,7 +1,8 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import type { Game } from "@/game/game";
+import type { Hazards } from "@/game/hazards";
+import type { TableGame } from "@/game/table-game";
 import { AimGuides } from "./AimGuides";
 import { Balls } from "./Balls";
 import { CameraRig } from "./CameraRig";
@@ -9,12 +10,20 @@ import { Table } from "./Table";
 import { COLORS } from "./theme";
 
 /** Runs the simulation before anything else reads ball positions this frame. */
-function GameLoop({ game }: { game: Game }) {
+function GameLoop({ game }: { game: TableGame }) {
   useFrame((_, dt) => game.tick(Math.min(0.05, dt)), -1);
   return null;
 }
 
-export function Scene({ game, layout }: { game: Game; layout: number }) {
+interface Props {
+  game: TableGame;
+  /** Golf course markings to paint on the cloth. */
+  hazards?: Hazards;
+  /** Paint the head string and foot spot. */
+  headString?: boolean;
+}
+
+export function Scene({ game, hazards, headString }: Props) {
   return (
     <Canvas
       className="cv"
@@ -40,8 +49,8 @@ export function Scene({ game, layout }: { game: Game; layout: number }) {
         shadow-bias={-0.0006}
       />
       <GameLoop game={game} />
-      <Table game={game} layout={layout} />
-      <Balls game={game} />
+      <Table hazards={hazards} headString={headString} />
+      <Balls game={game} looks={game.looks} />
       <AimGuides game={game} />
       <CameraRig game={game} />
     </Canvas>

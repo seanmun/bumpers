@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Game } from "@/game/game";
+import type { TableGame } from "@/game/table-game";
 import { L, R, W } from "@/game/table";
 import { COLORS, wx, wz } from "./theme";
 
@@ -20,7 +20,7 @@ function layStrip(o: THREE.Mesh, x1: number, y1: number, x2: number, y2: number,
 }
 
 /** Aim line, ghost ball, object ball direction, cue stick, and the ball-in-hand ring. */
-export function AimGuides({ game }: { game: Game }) {
+export function AimGuides({ game }: { game: TableGame }) {
   const aimStrip = useRef<THREE.Mesh>(null!);
   const objStrip = useRef<THREE.Mesh>(null!);
   const ghost = useRef<THREE.Mesh>(null!);

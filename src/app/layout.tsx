@@ -6,8 +6,8 @@ const display = Zilla_Slab({ subsets: ["latin"], weight: ["600", "700"], variabl
 const body = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-body" });
 
 export const metadata: Metadata = {
-  title: "Pool Golf",
-  description: "Clear the rack in as few shots as you can. Mind the water and the sand.",
+  title: { default: "Bumpers", template: "%s · Bumpers" },
+  description: "Pool games you can play in your browser: Golf and Rocket Run-Out.",
 };
 
 export const viewport: Viewport = {

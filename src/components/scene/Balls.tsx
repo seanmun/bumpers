@@ -1,34 +1,46 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Game } from "@/game/game";
+import type { BallLook, TableGame } from "@/game/table-game";
 import { R } from "@/game/table";
-import { COLORS, wx, wz } from "./theme";
+import { wx, wz } from "./theme";
 
-const MAX_BALLS = 5;
 const SINK_TIME = 0.25;
+const WHITE = "#f6f3ea";
 
-/** Object balls carry their number. The cue ball carries red dots so its spin is visible. */
-function ballTexture(color: string, n: number): THREE.CanvasTexture {
+const cache = new Map<string, THREE.CanvasTexture>();
+
+/**
+ * Solids are one colour, stripes are white with a coloured band, and both
+ * carry their number. The cue ball carries red dots so its spin is visible.
+ */
+function ballTexture(look: BallLook): THREE.CanvasTexture {
+  const key = `${look.number}|${look.color}|${look.stripe}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 128;
   const g = c.getContext("2d")!;
-  g.fillStyle = color;
+  g.fillStyle = look.stripe ? WHITE : look.color;
   g.fillRect(0, 0, 256, 128);
-  if (n) {
+  if (look.stripe) {
+    g.fillStyle = look.color;
+    g.fillRect(0, 34, 256, 60);
+  }
+  if (look.number) {
     for (const u of [64, 192]) {
-      g.fillStyle = COLORS.cueBall;
+      g.fillStyle = WHITE;
       g.beginPath();
       g.arc(u, 64, 17, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = "#16221c";
-      g.font = "bold 24px sans-serif";
+      g.font = `bold ${look.number > 9 ? 21 : 24}px sans-serif`;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(String(n), u, 66);
+      g.fillText(String(look.number), u, 66);
     }
   } else {
     g.fillStyle = "#c23b2e";
@@ -42,17 +54,14 @@ function ballTexture(color: string, n: number): THREE.CanvasTexture {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  cache.set(key, t);
   return t;
 }
 
-export function Balls({ game }: { game: Game }) {
+export function Balls({ game, looks }: { game: TableGame; looks: BallLook[] }) {
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const seen = useRef(-1);
-  const textures = useMemo(
-    () => Array.from({ length: MAX_BALLS }, (_, i) => ballTexture(i === 0 ? COLORS.cueBall : COLORS.balls[i - 1], i)),
-    [],
-  );
-  useEffect(() => () => textures.forEach((t) => t.dispose()), [textures]);
+  const textures = useMemo(() => looks.map(ballTexture), [looks]);
 
   const scratch = useMemo(() => ({ axis: new THREE.Vector3(), dq: new THREE.Quaternion(), e: new THREE.Euler() }), []);
 

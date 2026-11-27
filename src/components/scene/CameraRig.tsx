@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import type { Game } from "@/game/game";
+import type { TableGame } from "@/game/table-game";
 import { R } from "@/game/table";
 import { wx, wz } from "./theme";
 
@@ -19,7 +19,7 @@ const clampDist = (d: number) => Math.max(MIN_DIST, Math.min(MAX_DIST, d));
  * Pointer: one finger walks around and changes height, two fingers zoom, and
  * in ball-in-hand a drag that starts on the cue ball moves it.
  */
-export function CameraRig({ game }: { game: Game }) {
+export function CameraRig({ game }: { game: TableGame }) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const view = useRef({ wide: 0, tx: 50, ty: 100, lastX: 50, lastY: 100, layout: -1 });

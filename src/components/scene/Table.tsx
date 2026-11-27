@@ -3,7 +3,6 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import type { Game } from "@/game/game";
 import type { Hazards } from "@/game/hazards";
 import { L, POCKETS, RAIL, W } from "@/game/table";
 import { COLORS, wx, wz } from "./theme";
@@ -15,7 +14,7 @@ const RAIL_H = 3.3;
 const TEX_SCALE = 5.12;
 
 /** Paint the cloth with the course on it, the way the projector would show it. */
-function paintFelt(g: CanvasRenderingContext2D, hazards: Hazards) {
+function paintFelt(g: CanvasRenderingContext2D, hazards: Hazards | undefined, headString: boolean) {
   g.setTransform(TEX_SCALE, 0, 0, TEX_SCALE, 0, 0);
   g.fillStyle = COLORS.felt;
   g.fillRect(0, 0, W, L);
@@ -31,6 +30,19 @@ function paintFelt(g: CanvasRenderingContext2D, hazards: Hazards) {
     g.lineTo(W, q * 25);
   }
   g.stroke();
+  if (headString) {
+    g.strokeStyle = "rgba(255,255,255,.4)";
+    g.lineWidth = 0.4;
+    g.beginPath();
+    g.moveTo(0, L / 4);
+    g.lineTo(W, L / 4);
+    g.stroke();
+    g.fillStyle = "rgba(255,255,255,.5)";
+    g.beginPath();
+    g.arc(W / 2, (L * 3) / 4, 0.8, 0, Math.PI * 2);
+    g.fill();
+  }
+  if (!hazards) return;
   for (const z of hazards.water) {
     g.beginPath();
     g.ellipse(z.x, z.y, z.rx, z.ry, z.rot, 0, Math.PI * 2);
@@ -60,7 +72,7 @@ function Box({ size, at, color, rough }: { size: [number, number, number]; at: [
   );
 }
 
-export function Table({ game, layout }: { game: Game; layout: number }) {
+export function Table({ hazards, headString = false }: { hazards?: Hazards; headString?: boolean }) {
   const gl = useThree((s) => s.gl);
 
   const felt = useMemo(() => {
@@ -77,13 +89,13 @@ export function Table({ game, layout }: { game: Game; layout: number }) {
   }, [felt, gl]);
 
   useEffect(() => {
-    paintFelt(felt.ctx, game.hazards);
+    paintFelt(felt.ctx, hazards, headString);
     felt.texture.needsUpdate = true;
-  }, [felt, game, layout]);
+  }, [felt, hazards, headString]);
 
   useEffect(() => () => felt.texture.dispose(), [felt]);
 
-  const sand = POCKETS[game.hazards.sand];
+  const sand = hazards ? POCKETS[hazards.sand] : null;
   const railX = 50 + CUSHION_T + RAIL_W / 2;
   const railZ = 100 + CUSHION_T + RAIL_W / 2;
   const cushion = { color: COLORS.feltDeep, rough: 0.95 };
@@ -129,10 +141,12 @@ export function Table({ game, layout }: { game: Game; layout: number }) {
           <meshBasicMaterial color={0x050a08} />
         </mesh>
       ))}
-      <mesh rotation-x={Math.PI / 2} position={[wx(sand.artX), RAIL_H + 0.15, wz(sand.artY)]}>
-        <torusGeometry args={[5.4, 0.5, 8, 36]} />
-        <meshBasicMaterial color={COLORS.sand} />
-      </mesh>
+      {sand && (
+        <mesh rotation-x={Math.PI / 2} position={[wx(sand.artX), RAIL_H + 0.15, wz(sand.artY)]}>
+          <torusGeometry args={[5.4, 0.5, 8, 36]} />
+          <meshBasicMaterial color={COLORS.sand} />
+        </mesh>
+      )}
 
       {diamonds.map(([x, z]) => (
         <mesh key={`${x},${z}`} rotation-x={-Math.PI / 2} position={[x, RAIL_H + 0.03, z]}>
