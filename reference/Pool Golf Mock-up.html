@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pool Golf Mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one screen. Dark pool hall around a 3D table; the controls float
+   over the table and the only bright surface is the paper scorecard at the bottom. */
+:root {
+  color-scheme: dark;
+  --hall: #0e1714;
+  --panel: #18251f;
+  --felt: #1f7a55;
+  --felt-deep: #155c3e;
+  --rail: #5b3a21;
+  --chalk: #86bde0;
+  --card: #f0e9d4;
+  --ink: #1b2a23;
+  --under: #c23b2e;
+  --water: #2f86c4;
+  --sand: #d9bd7c;
+  --text: #e9f0ea;
+  --muted: #8ea69a;
+  --display: "Zilla Slab", Rockwell, Georgia, serif;
+  --body: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--hall);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 600px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--chalk); outline-offset: 2px; }
+
+header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px 8px;
+}
+.title { display: flex; align-items: center; gap: 6px; }
+.title h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  margin: 0;
+  min-width: 3.5em;
+  text-align: center;
+}
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 4px;
+}
+.nav {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 1px solid #2c4136;
+  background: var(--panel);
+  font-size: 20px;
+  line-height: 1;
+}
+.stats { display: flex; gap: 10px; flex: none; font-variant-numeric: tabular-nums; }
+.stat { text-align: right; }
+.stat b { display: block; font-family: var(--display); font-size: 22px; line-height: 1.05; }
+.stat span { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+.stage { position: relative; flex: 1; min-height: 340px; overflow: hidden; }
+canvas#cv {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  touch-action: none;
+  display: block;
+}
+.float { position: absolute; touch-action: none; }
+.lbl {
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-shadow: 0 1px 3px rgba(0,0,0,.8);
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+#viewBtn {
+  position: absolute; top: 10px; right: 12px;
+  padding: 7px 11px;
+  border-radius: 4px;
+  border: 1px solid #2c4136;
+  background: rgba(24,37,31,.85);
+  font-size: 13px; font-weight: 600;
+}
+
+/* Cue ball face: put the chalk mark where the tip should hit. */
+.spinWrap { left: 12px; bottom: 12px; width: 92px; }
+.spin {
+  position: relative;
+  width: 92px; height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffffff, #e6e1d2 60%, #c9c3b1);
+  box-shadow: 0 6px 16px rgba(0,0,0,.5);
+  touch-action: none;
+  cursor: crosshair;
+}
+.spin::before {
+  content: "";
+  position: absolute; inset: 25%;
+  border: 1px dashed rgba(27,42,35,.4);
+  border-radius: 50%;
+}
+.spin::after {
+  content: "";
+  position: absolute; left: 50%; top: 50%;
+  width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(27,42,35,.3);
+}
+.spin i {
+  position: absolute; left: 50%; top: 50%;
+  width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--chalk);
+  border: 2px solid #1d4c6e;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fineWrap { left: 118px; right: 62px; bottom: 12px; }
+.fine {
+  height: 34px;
+  border-radius: 4px;
+  border: 1px solid #2c4136;
+  background:
+    repeating-linear-gradient(90deg, rgba(233,240,234,.5) 0 1px, transparent 1px 10px),
+    rgba(24,37,31,.85);
+  background-position: var(--shift, 0px) 0, 0 0;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.powerWrap { right: 12px; bottom: 12px; width: 38px; }
+.power {
+  position: relative;
+  width: 38px; height: 190px;
+  border-radius: 19px;
+  border: 1px solid #2c4136;
+  background: rgba(24,37,31,.85);
+  overflow: hidden;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.power .fill {
+  position: absolute; left: 0; right: 0; top: 0;
+  height: 0;
+  background: linear-gradient(#86bde0, #c23b2e);
+  opacity: .8;
+}
+.power .knob {
+  position: absolute; left: 3px; top: 3px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 2px 6px rgba(0,0,0,.5);
+}
+
+.result {
+  position: absolute;
+  left: 50%; top: 45%;
+  transform: translate(-50%, -50%);
+  width: min(280px, calc(100% - 48px));
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 20px 18px 16px;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(0,0,0,.5);
+  z-index: 3;
+}
+.result[hidden] { display: none; }
+.result h2 { font-family: var(--display); font-size: 40px; line-height: 1; margin: 0 0 6px; text-wrap: balance; }
+.result h2.under { color: var(--under); }
+.result p { margin: 0 0 16px; font-size: 17px; }
+.result .row { display: flex; gap: 8px; }
+.result button {
+  flex: 1;
+  padding: 10px 8px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+.result button.primary { background: var(--ink); color: var(--card); }
+
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-height: 52px; }
+.hint { flex: 1; font-size: 15px; line-height: 1.25; color: var(--text); }
+.bar button {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid #2c4136;
+  background: var(--panel);
+  font-weight: 600;
+  font-size: 14px;
+}
+.bar button.go { background: var(--chalk); border-color: var(--chalk); color: #0d1d28; }
+.bar button[hidden] { display: none; }
+
+.card {
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+  border-top: 3px solid var(--felt-deep);
+}
+.card .labels, .card .cell {
+  display: grid;
+  grid-template-rows: 20px 20px 28px;
+  align-items: center;
+  justify-items: center;
+  flex: none;
+  border: 0;
+  border-right: 1px solid rgba(27,42,35,.16);
+  background: transparent;
+  color: var(--ink);
+  padding: 3px 0 5px;
+}
+.card .labels {
+  position: sticky; left: 0; z-index: 1;
+  background: var(--card);
+  justify-items: start;
+  padding-left: 16px; padding-right: 10px;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #55685e;
+}
+.card .cell { width: 40px; font-size: 15px; }
+.card .cell .h { font-weight: 600; color: var(--felt-deep); }
+.card .cell .p { color: #55685e; }
+.card .cell[aria-current="true"] { background: #e2d9bd; box-shadow: inset 0 -3px 0 var(--felt); }
+.card .cell.total { width: 56px; cursor: default; font-weight: 600; }
+.mark { display: inline-grid; place-items: center; width: 23px; height: 23px; font-style: normal; font-weight: 600; }
+.mark.birdie { border: 1.5px solid var(--under); border-radius: 50%; color: var(--under); }
+.mark.eagle { border: 1.5px solid var(--under); border-radius: 50%; color: var(--under);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--under); }
+.mark.bogey { border: 1.5px solid var(--ink); }
+.mark.double { border: 1.5px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="eyebrow">Course One</div>
+    <div class="title">
+      <button class="nav" id="prevBtn" aria-label="Previous hole">&#8249;</button>
+      <h1 id="holeNo">Hole 3</h1>
+      <button class="nav" id="nextBtn" aria-label="Next hole">&#8250;</button>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="parTxt">3</b><span>Par</span></div>
+    <div class="stat"><b id="shotTxt">0</b><span>Strokes</span></div>
+    <div class="stat"><b id="roundTxt">E</b><span id="thruTxt">Round</span></div>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <canvas id="cv" aria-label="3D pool table. Drag to walk around the cue ball and aim."></canvas>
+  <button id="viewBtn">Overhead</button>
+
+  <div class="float spinWrap">
+    <div class="lbl">Spin</div>
+    <div class="spin" id="spin" role="slider" aria-label="Where the tip hits the cue ball" tabindex="0"><i id="spinDot"></i></div>
+  </div>
+  <div class="float fineWrap">
+    <div class="lbl">Fine aim</div>
+    <div class="fine" id="fine" aria-label="Fine aim. Drag sideways."></div>
+  </div>
+  <div class="float powerWrap">
+    <div class="lbl">Power</div>
+    <div class="power" id="power" aria-label="Power. Pull down and release to shoot.">
+      <div class="fill" id="powerFill"></div>
+      <div class="knob" id="powerKnob"></div>
+    </div>
+  </div>
+
+  <div class="result" id="result" hidden>
+    <h2 id="resName">Par</h2>
+    <p id="resSub"></p>
+    <div class="row">
+      <button id="replayBtn">Replay hole</button>
+      <button class="primary" id="nextHoleBtn">Next hole</button>
+    </div>
+  </div>
+</div>
+
+<div class="bar">
+  <div class="hint" id="hint" aria-live="polite"></div>
+  <button class="go" id="placeBtn" hidden>Place ball</button>
+  <button id="restartBtn">Restart hole</button>
+</div>
+
+<div class="card" id="card" aria-label="Scorecard"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // par, cue x, cue y, rack x, rack y. x and y run 0 to 100, read off the hand-drawn blueprints.
+  var HOLES = [
+    [4, 50, 65, 45, 22], [4, 40, 25, 62, 75], [3, 50, 12, 55, 88],
+    [4, 15, 82, 75, 20], [4, 25, 83, 35, 55], [5, 70, 80, 30, 25],
+    [4, 35, 20, 30, 85], [3, 30, 50, 78, 50], [5, 55, 15, 55, 90],
+    [4, 55, 80, 70, 25], [4, 55, 25, 25, 85], [3, 75, 85, 50, 12],
+    [5, 75, 10, 45, 75], [4, 10, 50, 60, 50], [3, 55, 55, 10, 25],
+    [4, 70, 20, 25, 55], [5, 45, 25, 50, 70], [4, 50, 55, 45, 25]
+  ];
+
+  // Table units: playing surface is 100 wide by 200 long (a 9 ft table at 2 units per inch).
+  var W = 100, L = 200, R = 2.25, RAIL = 8;
+
+  /*PHYS-START*/
+  // Each ball carries: v = velocity, s = velocity of its bottom point from rolling spin
+  // (s = -v is natural roll), wz = side spin, counter-clockwise from above is positive.
+  var STEP = 1 / 480, SLIDE = 154, FR_A = 10, FR_K = 0.35, SPIN_DEC = 22;
+  var E_RAIL = 0.75, E_BALL = 0.95, MU_C = 0.14, VMAX = 520;
+  var POCKETS = [[0, 0, 5.6], [W, 0, 5.6], [0, L, 5.6], [W, L, 5.6], [-1.5, L / 2, 5.2], [W + 1.5, L / 2, 5.2]];
+  var POCKET_ART = [[-0.6, -0.6, 4.7], [W + 0.6, -0.6, 4.7], [-0.6, L + 0.6, 4.7], [W + 0.6, L + 0.6, 4.7], [-2.3, L / 2, 4.3], [W + 2.3, L / 2, 4.3]];
+  var balls = [], cue = null, shot = null, sand = 0;
+
+  function newBall(x, y) {
+    return { x: x, y: y, vx: 0, vy: 0, sx: 0, sy: 0, wz: 0, on: true, sink: null };
+  }
+
+  function moving(b) {
+    return b.vx !== 0 || b.vy !== 0 || b.sx !== 0 || b.sy !== 0 || b.wz !== 0;
+  }
+
+  // Tip offset a (right) and b (up) are fractions of the ball radius.
+  function strike(ux, uy, speed, a, b) {
+    cue.vx = ux * speed; cue.vy = uy * speed;
+    cue.sx = -2.5 * b * speed * ux; cue.sy = -2.5 * b * speed * uy;
+    cue.wz = 2.5 * a * speed / R;
+  }
+
+  function rail(a, nx, ny) {
+    var vn = a.vx * nx + a.vy * ny;
+    if (vn >= 0) return;
+    var tx = -ny, ty = nx, vt = a.vx * tx + a.vy * ty, ut = vt + a.wz * R;
+    var j = Math.min(MU_C * (1 + E_RAIL) * -vn, Math.abs(ut) / 3.5);
+    if (ut > 0) j = -j;
+    vt += j; a.wz += 2.5 * j / R;
+    vn = -E_RAIL * vn;
+    a.vx = vn * nx + vt * tx; a.vy = vn * ny + vt * ty;
+    var sn = -0.4 * (a.sx * nx + a.sy * ny), st = a.sx * tx + a.sy * ty;
+    a.sx = sn * nx + st * tx; a.sy = sn * ny + st * ty;
+  }
+
+  function physics(dt) {
+    var i, j, a, b;
+    for (i = 0; i < balls.length; i++) {
+      a = balls[i];
+      if (!a.on || !moving(a)) continue;
+      var ux = a.vx + a.sx, uy = a.vy + a.sy, um = Math.hypot(ux, uy), sp = Math.hypot(a.vx, a.vy);
+      if (um > 0.6) {
+        // Sliding on the cloth: friction acts against the contact point, which is what makes draw and follow.
+        var dv = SLIDE * dt;
+        if (um <= 3.5 * dv) { a.vx -= ux / 3.5; a.vy -= uy / 3.5; a.sx = -a.vx; a.sy = -a.vy; }
+        else {
+          a.vx -= dv * ux / um; a.vy -= dv * uy / um;
+          a.sx -= 2.5 * dv * ux / um; a.sy -= 2.5 * dv * uy / um;
+        }
+      } else if (sp > 0) {
+        var ns = sp - (FR_A + FR_K * sp) * dt;
+        if (ns < 1.2) { a.vx = 0; a.vy = 0; }
+        else { a.vx *= ns / sp; a.vy *= ns / sp; }
+        a.sx = -a.vx; a.sy = -a.vy;
+      } else { a.sx = 0; a.sy = 0; }
+      if (a.wz !== 0) {
+        var still = a.vx === 0 && a.vy === 0 && a.sx === 0 && a.sy === 0;
+        var dec = SPIN_DEC * (still ? 10 : 1) * dt / R;
+        a.wz = Math.abs(a.wz) <= dec ? 0 : a.wz - (a.wz > 0 ? dec : -dec);
+      }
+      a.x += a.vx * dt; a.y += a.vy * dt;
+    }
+    for (i = 0; i < balls.length; i++) {
+      a = balls[i];
+      if (!a.on) continue;
+      for (j = i + 1; j < balls.length; j++) {
+        b = balls[j];
+        if (!b.on) continue;
+        var dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 >= 4 * R * R || d2 === 0) continue;
+        var d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (2 * R - d) / 2;
+        a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+        var vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (vn > 0) {
+          var imp = (1 + E_BALL) / 2 * vn;
+          a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+        }
+      }
+    }
+    for (i = 0; i < balls.length; i++) {
+      a = balls[i];
+      if (!a.on || (a.vx === 0 && a.vy === 0)) continue;
+      var sunk = false;
+      for (j = 0; j < POCKETS.length; j++) {
+        var p = POCKETS[j];
+        if (Math.hypot(a.x - p[0], a.y - p[1]) < p[2]) {
+          a.on = false; a.vx = a.vy = a.sx = a.sy = a.wz = 0;
+          a.sink = { x: a.x, y: a.y, px: POCKET_ART[j][0], py: POCKET_ART[j][1], t: 0 };
+          if (a.cue) shot.scratch = true;
+          else if (j === sand) { shot.sand++; a.respot = true; }
+          else shot.potted++;
+          sunk = true;
+          break;
+        }
+      }
+      if (sunk) continue;
+      if (a.x < R) { a.x = R; rail(a, 1, 0); }
+      else if (a.x > W - R) { a.x = W - R; rail(a, -1, 0); }
+      if (a.y < R) { a.y = R; rail(a, 0, 1); }
+      else if (a.y > L - R) { a.y = L - R; rail(a, 0, -1); }
+    }
+  }
+
+  function atRest() {
+    return balls.every(function (b) { return !b.on || !moving(b); });
+  }
+  /*PHYS-END*/
+
+  var BALL_COLORS = ["#f0bf2c", "#2c68c9", "#d5402d", "#6a3d9c"];
+  var KEY = "pool-golf-mockup-v1";
+  var AIM_HINT = "Drag to walk around and aim. Pull the power bar down to shoot.";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $("cv"), stage = $("stage");
+  var css = getComputedStyle(document.documentElement);
+  var tok = function (n) { return css.getPropertyValue(n).trim(); };
+  var C = { hall: tok("--hall"), felt: tok("--felt"), deep: tok("--felt-deep"), rail: tok("--rail"),
+    chalk: tok("--chalk"), card: tok("--card"), water: tok("--water"), sand: tok("--sand") };
+
+  var hole = 2, scores = [], water = [], penalties = 0;
+  var mode = "aim", strokes = 0;
+  var tip = { a: 0, b: 0 }, pull = 0;
+  var theta = 0, phi = 0.42, camD = 95, overhead = false, saved = null;
+  var tgt = { x: 50, y: 100 }, lastCue = { x: 50, y: 100 };
+  for (var i = 0; i < 18; i++) scores.push(null);
+
+  /* ---------- setup ---------- */
+
+  function buildRack(n, cx, cy, ux, uy) {
+    var d = 2 * R + 0.08, h = d * 0.866, px = -uy, py = ux, out = [];
+    if (n === 2) {
+      out.push([cx + px * d / 2, cy + py * d / 2], [cx - px * d / 2, cy - py * d / 2]);
+    } else if (n === 3) {
+      out.push([cx + ux * h * 2 / 3, cy + uy * h * 2 / 3]);
+      out.push([cx - ux * h / 3 + px * d / 2, cy - uy * h / 3 + py * d / 2]);
+      out.push([cx - ux * h / 3 - px * d / 2, cy - uy * h / 3 - py * d / 2]);
+    } else {
+      out.push([cx + ux * h, cy + uy * h]);
+      out.push([cx + px * d / 2, cy + py * d / 2], [cx - px * d / 2, cy - py * d / 2]);
+      out.push([cx - ux * h, cy - uy * h]);
+    }
+    var m = R + 1.2, sx = 0, sy = 0;
+    out.forEach(function (p) { sx = Math.max(sx, m - p[0]); sy = Math.max(sy, m - p[1]); });
+    out.forEach(function (p) {
+      if (p[0] + sx > W - m) sx = Math.min(sx, W - m - p[0]);
+      if (p[1] + sy > L - m) sy = Math.min(sy, L - m - p[1]);
+    });
+    return out.map(function (p) { return [p[0] + sx, p[1] + sy]; });
+  }
+
+  /* ---------- hazards ---------- */
+
+  function rng(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function inZone(z, x, y, pad) {
+    var c = Math.cos(z.rot), sn = Math.sin(z.rot), dx = x - z.x, dy = y - z.y;
+    var lx = dx * c + dy * sn, ly = -dx * sn + dy * c, a = z.rx + pad, b = z.ry + pad;
+    return lx * lx / (a * a) + ly * ly / (b * b) < 1;
+  }
+
+  function inWater(x, y) {
+    return water.some(function (z) { return inZone(z, x, y, 0); });
+  }
+
+  // Seeded by hole number, so a hole keeps the same hazards every time it is played.
+  // Front nine: one water zone. Back nine: two.
+  function genHazards() {
+    var rand = rng(9173 * (hole + 1)), hd = HOLES[hole];
+    var cx = hd[1], cy = hd[2] * 2, rx = hd[3], ry = hd[4] * 2;
+    sand = Math.floor(rand() * 6);
+    water = [];
+    var want = hole >= 9 ? 2 : 1;
+    for (var tries = 0; tries < 500 && water.length < want; tries++) {
+      var z = { rx: 8 + rand() * 5, ry: 6 + rand() * 4, rot: rand() * Math.PI };
+      if (tries < 300 && water.length === 0) {
+        var t = 0.3 + rand() * 0.55, off = (rand() < 0.5 ? -1 : 1) * (9 + rand() * 18);
+        var dx = rx - cx, dy = ry - cy, len = Math.hypot(dx, dy) || 1;
+        z.x = cx + dx * t - dy / len * off; z.y = cy + dy * t + dx / len * off;
+      } else if (tries < 300) {
+        var ang = rand() * Math.PI * 2, dist = 16 + rand() * 34;
+        z.x = rx + Math.cos(ang) * dist; z.y = ry + Math.sin(ang) * dist;
+      } else {
+        z.x = 14 + rand() * 72; z.y = 16 + rand() * 168;
+      }
+      var big = Math.max(z.rx, z.ry);
+      if (z.x < big + 3 || z.x > W - big - 3 || z.y < big + 3 || z.y > L - big - 3) continue;
+      if (inZone(z, cx, cy, R + 6)) continue;
+      if (balls.some(function (b) { return !b.cue && inZone(z, b.x, b.y, R + 1.5); })) continue;
+      if (POCKETS.some(function (p) { return Math.hypot(z.x - p[0], z.y - p[1]) < big + 10; })) continue;
+      if (water.some(function (o) { return Math.hypot(z.x - o.x, z.y - o.y) < big + Math.max(o.rx, o.ry) + 4; })) continue;
+      water.push(z);
+    }
+  }
+
+  function loadHole(i) {
+    hole = (i + 18) % 18;
+    var hd = HOLES[hole], n = hd[0] - 1;
+    var cx = hd[1], cy = hd[2] * 2, rx = hd[3], ry = hd[4] * 2;
+    var dx = cx - rx, dy = cy - ry, len = Math.hypot(dx, dy) || 1;
+    cue = newBall(cx, cy); cue.cue = true;
+    balls = [cue];
+    buildRack(n, rx, ry, dx / len, dy / len).forEach(function (p, k) {
+      var b = newBall(p[0], p[1]); b.n = k + 1; b.hx = p[0]; b.hy = p[1]; balls.push(b);
+    });
+    genHazards();
+    strokes = 0; penalties = 0; mode = "aim"; shot = null;
+    theta = Math.atan2(-dy, -dx);
+    tgt.x = lastCue.x = cx; tgt.y = lastCue.y = cy;
+    setTip(0, 0); setPull(0);
+    $("result").hidden = true;
+    $("placeBtn").hidden = true;
+    hint(AIM_HINT + " Blue is water, tan pocket is sand.");
+    hud(); renderCard(); save();
+    if (view) view.newHole();
+  }
+
+  /* ---------- rules ---------- */
+
+  function spotFree(x, y) {
+    if (x < R + 0.5 || x > W - R - 0.5 || y < R + 0.5 || y > L - R - 0.5) return false;
+    if (water.some(function (z) { return inZone(z, x, y, 0.4); })) return false;
+    for (var j = 0; j < POCKETS.length; j++) {
+      if (Math.hypot(x - POCKETS[j][0], y - POCKETS[j][1]) < POCKETS[j][2] + 0.4) return false;
+    }
+    return balls.every(function (b) {
+      return b.cue || !b.on || Math.hypot(b.x - x, b.y - y) >= 2 * R + 0.2;
+    });
+  }
+
+  function dropCue() {
+    var hx = HOLES[hole][1], hy = HOLES[hole][2] * 2;
+    cue.vx = cue.vy = cue.sx = cue.sy = cue.wz = 0;
+    for (var ring = 0; ring < 40; ring++) {
+      for (var k = 0; k < 12; k++) {
+        var ang = k * Math.PI / 6, x = hx + Math.cos(ang) * ring * 3, y = hy + Math.sin(ang) * ring * 3;
+        if (spotFree(x, y)) { cue.x = x; cue.y = y; cue.on = true; cue.sink = null; return; }
+        if (ring === 0) break;
+      }
+    }
+  }
+
+  function shoot(power) {
+    var speed = 25 + (VMAX - 25) * Math.pow(power, 1.5);
+    strike(Math.cos(theta), Math.sin(theta), speed, tip.a, tip.b);
+    strokes++;
+    shot = { scratch: false, potted: 0, sand: 0 };
+    mode = "rolling";
+    hint(strokes === 1 ? "Break." : "Rolling.");
+    hud();
+  }
+
+  // A ball sunk in the sand pocket is not cleared: it goes back to where it was racked.
+  function respot(b) {
+    var free = function (x, y) {
+      if (x < R + 0.5 || x > W - R - 0.5 || y < R + 0.5 || y > L - R - 0.5) return false;
+      for (var j = 0; j < POCKETS.length; j++) {
+        if (Math.hypot(x - POCKETS[j][0], y - POCKETS[j][1]) < POCKETS[j][2] + 0.4) return false;
+      }
+      return balls.every(function (o) {
+        return o === b || !o.on || Math.hypot(o.x - x, o.y - y) >= 2 * R + 0.15;
+      });
+    };
+    b.respot = false; b.sink = null;
+    b.vx = b.vy = b.sx = b.sy = b.wz = 0;
+    for (var ring = 0; ring < 60; ring++) {
+      for (var k = 0; k < 12; k++) {
+        var ang = k * Math.PI / 6, x = b.hx + Math.cos(ang) * ring * 2, y = b.hy + Math.sin(ang) * ring * 2;
+        if (free(x, y)) { b.x = x; b.y = y; b.on = true; return; }
+        if (ring === 0) break;
+      }
+    }
+  }
+
+  function settle() {
+    balls.forEach(function (b) { if (b.respot) respot(b); });
+    var left = balls.filter(function (b) { return !b.cue && b.on; }).length;
+    var wet = !shot.scratch && left > 0 && inWater(cue.x, cue.y);
+    var why = [];
+    if (shot.sand) { strokes += shot.sand; penalties += shot.sand; why.push("Sand trap. Ball goes back to its spot."); }
+    if (shot.scratch) { strokes++; penalties++; why.push("Scratch."); }
+    if (wet) { strokes++; penalties++; why.push("Water."); }
+    setTip(0, 0);
+    hud();
+    if (left === 0) { finish(); return; }
+    var down = shot.potted ? shot.potted + " down, " + left + " to go. " : "";
+    var cost = shot.sand + (shot.scratch ? 1 : 0) + (wet ? 1 : 0);
+    var pen = cost ? why.join(" ") + (cost === 1 ? " One stroke penalty. " : " " + cost + " penalty strokes. ") : "";
+    if (shot.scratch || wet) {
+      dropCue();
+      mode = "place";
+      $("placeBtn").hidden = false;
+      hint(down + pen + "Drag the cue ball where you want it.");
+    } else {
+      mode = "aim";
+      hint(down + pen || AIM_HINT);
+    }
+  }
+
+  function resultName(n, par) {
+    if (n === 1) return "Ace";
+    var d = n - par;
+    var names = { "-3": "Albatross", "-2": "Eagle", "-1": "Birdie", "0": "Par", "1": "Bogey", "2": "Double bogey", "3": "Triple bogey" };
+    return names[d] || (d > 0 ? "+" + d : String(d));
+  }
+
+  function finish() {
+    var par = HOLES[hole][0];
+    scores[hole] = strokes;
+    mode = "done";
+    $("resName").textContent = resultName(strokes, par);
+    $("resName").className = strokes < par ? "under" : "";
+    $("resSub").textContent = strokes + (strokes === 1 ? " stroke" : " strokes") + " on a par " + par +
+      (penalties ? ", including " + penalties + (penalties === 1 ? " penalty stroke" : " penalty strokes") : "") + ".";
+    $("nextHoleBtn").textContent = hole === 17 ? "Back to hole 1" : "Next hole";
+    $("result").hidden = false;
+    hint("Hole " + (hole + 1) + " cleared.");
+    hud(); renderCard(); save();
+  }
+
+  /* ---------- interface ---------- */
+
+  function hint(t) { $("hint").textContent = t; }
+  function rel(d) { return d === 0 ? "E" : (d > 0 ? "+" + d : "−" + (-d)); }
+
+  function hud() {
+    $("holeNo").textContent = "Hole " + (hole + 1);
+    $("parTxt").textContent = HOLES[hole][0];
+    $("shotTxt").textContent = strokes;
+    var played = 0, diff = 0;
+    scores.forEach(function (sc, k) { if (sc != null) { played++; diff += sc - HOLES[k][0]; } });
+    $("roundTxt").textContent = played ? rel(diff) : "–";
+    $("thruTxt").textContent = played ? "Thru " + played : "Round";
+  }
+
+  function markClass(d) {
+    return d <= -2 ? "eagle" : d === -1 ? "birdie" : d === 1 ? "bogey" : d >= 2 ? "double" : "";
+  }
+
+  function renderCard() {
+    var card = $("card"), html = '<div class="labels"><span>Hole</span><span>Par</span><span>Score</span></div>';
+    var total = 0, played = 0;
+    HOLES.forEach(function (hd, k) {
+      var sc = scores[k], mark = "";
+      if (sc != null) { total += sc; played++; mark = '<i class="mark ' + markClass(sc - hd[0]) + '">' + sc + "</i>"; }
+      html += '<button class="cell" data-hole="' + k + '"' + (k === hole ? ' aria-current="true"' : "") +
+        ' aria-label="Hole ' + (k + 1) + ", par " + hd[0] + (sc != null ? ", scored " + sc : "") + '">' +
+        '<span class="h">' + (k + 1) + '</span><span class="p">' + hd[0] + "</span><span>" + mark + "</span></button>";
+    });
+    html += '<div class="cell total"><span class="h">Tot</span><span class="p">72</span><span>' + (played ? total : "") + "</span></div>";
+    card.innerHTML = html;
+    var cur = card.querySelector('[aria-current="true"]');
+    if (cur) card.scrollLeft = Math.max(0, cur.offsetLeft - card.clientWidth / 2 + 20);
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ hole: hole, scores: scores })); } catch (e) {}
+  }
+
+  $("card").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-hole]");
+    if (b) loadHole(+b.dataset.hole);
+  });
+  $("prevBtn").addEventListener("click", function () { loadHole(hole - 1); });
+  $("nextBtn").addEventListener("click", function () { loadHole(hole + 1); });
+  $("nextHoleBtn").addEventListener("click", function () { loadHole(hole + 1); });
+  $("replayBtn").addEventListener("click", function () { loadHole(hole); });
+  $("restartBtn").addEventListener("click", function () { loadHole(hole); });
+  $("placeBtn").addEventListener("click", function () {
+    if (mode !== "place") return;
+    mode = "aim";
+    $("placeBtn").hidden = true;
+    hint(AIM_HINT);
+  });
+  $("viewBtn").addEventListener("click", function () {
+    overhead = !overhead;
+    if (overhead) { saved = { phi: phi, camD: camD }; phi = 1.45; camD = 300; }
+    else if (saved) { phi = saved.phi; camD = saved.camD; }
+    $("viewBtn").textContent = overhead ? "Cue view" : "Overhead";
+  });
+
+  /* ---------- spin, fine aim, power ---------- */
+
+  function setTip(a, b) {
+    var m = Math.hypot(a, b);
+    if (m > 0.5) { a *= 0.5 / m; b *= 0.5 / m; }
+    tip.a = a; tip.b = b;
+    $("spinDot").style.transform = "translate(" + (a * 46) + "px," + (-b * 46) + "px)";
+  }
+  function spinFrom(e) {
+    var r = $("spin").getBoundingClientRect();
+    setTip((e.clientX - r.left - r.width / 2) / (r.width / 2), -(e.clientY - r.top - r.height / 2) / (r.height / 2));
+  }
+  (function () {
+    var el = $("spin"), id = null;
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); id = e.pointerId;
+      try { el.setPointerCapture(id); } catch (err) {}
+      spinFrom(e);
+    });
+    el.addEventListener("pointermove", function (e) { if (e.pointerId === id) spinFrom(e); });
+    var end = function (e) { if (e.pointerId === id) id = null; };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("dblclick", function () { setTip(0, 0); });
+  })();
+
+  (function () {
+    var el = $("fine"), id = null, lastX = 0, shift = 0;
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); id = e.pointerId; lastX = e.clientX;
+      try { el.setPointerCapture(id); } catch (err) {}
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (e.pointerId !== id) return;
+      var dx = e.clientX - lastX; lastX = e.clientX;
+      theta -= dx * 0.0005;
+      shift = (shift + dx) % 10;
+      el.style.setProperty("--shift", shift + "px");
+    });
+    var end = function (e) { if (e.pointerId === id) id = null; };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  })();
+
+  function setPull(p) {
+    pull = p;
+    $("powerKnob").style.transform = "translateY(" + (p * 154) + "px)";
+    $("powerFill").style.height = (p * 154 + 18) * (p > 0 ? 1 : 0) + "px";
+  }
+  (function () {
+    var el = $("power"), id = null, y0 = 0;
+    el.addEventListener("pointerdown", function (e) {
+      if (mode !== "aim") return;
+      e.preventDefault(); id = e.pointerId; y0 = e.clientY;
+      try { el.setPointerCapture(id); } catch (err) {}
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (e.pointerId !== id) return;
+      setPull(Math.max(0, Math.min(1, (e.clientY - y0) / 154)));
+    });
+    el.addEventListener("pointerup", function (e) {
+      if (e.pointerId !== id) return;
+      id = null;
+      var p = pull; setPull(0);
+      if (mode === "aim" && p > 0.04) shoot(p);
+    });
+    el.addEventListener("pointercancel", function (e) { if (e.pointerId === id) { id = null; setPull(0); } });
+  })();
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") theta -= e.shiftKey ? 0.02 : 0.003;
+    else if (e.key === "ArrowRight") theta += e.shiftKey ? 0.02 : 0.003;
+  });
+
+  /* ---------- 3D view ---------- */
+
+  var view = null;
+
+  function makeView() {
+    var T = window.THREE;
+    var renderer = new T.WebGLRenderer({ canvas: cv, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+    var scene = new T.Scene();
+    scene.background = new T.Color(C.hall);
+    var camera = new T.PerspectiveCamera(46, 1, 1, 2000);
+
+    scene.add(new T.HemisphereLight(0xffffff, 0x1a2a22, 0.42));
+    var lamp = new T.SpotLight(0xfff4dc, 0.8, 0, 0.95, 0.7, 1);
+    lamp.position.set(0, 170, 0);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(1024, 1024);
+    lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 260;
+    lamp.shadow.bias = -0.0006;
+    scene.add(lamp); scene.add(lamp.target);
+
+    function mat(color, rough) { return new T.MeshStandardMaterial({ color: color, roughness: rough == null ? 0.8 : rough }); }
+    function box(w, h, d, m, x, y, z) {
+      var o = new T.Mesh(new T.BoxGeometry(w, h, d), m);
+      o.position.set(x, y, z); o.receiveShadow = true; scene.add(o); return o;
+    }
+
+    // Cloth, with the course painted on it the way the projector would.
+    var feltCv = document.createElement("canvas");
+    feltCv.width = 512; feltCv.height = 1024;
+    var fg = feltCv.getContext("2d");
+    var feltTex = new T.CanvasTexture(feltCv);
+    feltTex.encoding = T.sRGBEncoding;
+    feltTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    var feltGeo = new T.PlaneGeometry(W, L); feltGeo.rotateX(-Math.PI / 2);
+    var felt = new T.Mesh(feltGeo, new T.MeshStandardMaterial({ map: feltTex, roughness: 0.95 }));
+    felt.receiveShadow = true; scene.add(felt);
+
+    function paintFelt() {
+      var k = 5.12;
+      fg.setTransform(k, 0, 0, k, 0, 0);
+      fg.fillStyle = C.felt; fg.fillRect(0, 0, W, L);
+      fg.strokeStyle = "rgba(255,255,255,.09)"; fg.lineWidth = 0.3;
+      fg.beginPath();
+      var q;
+      for (q = 1; q < 4; q++) { fg.moveTo(q * 25, 0); fg.lineTo(q * 25, L); }
+      for (q = 1; q < 8; q++) { fg.moveTo(0, q * 25); fg.lineTo(W, q * 25); }
+      fg.stroke();
+      water.forEach(function (z) {
+        fg.beginPath(); fg.ellipse(z.x, z.y, z.rx, z.ry, z.rot, 0, Math.PI * 2);
+        fg.globalAlpha = 0.88; fg.fillStyle = C.water; fg.fill(); fg.globalAlpha = 1;
+        fg.strokeStyle = "rgba(255,255,255,.55)"; fg.lineWidth = 0.45; fg.stroke();
+      });
+      var sp = POCKET_ART[sand];
+      fg.globalAlpha = 0.92; fg.fillStyle = C.sand;
+      fg.beginPath(); fg.arc(sp[0], sp[1], 12, 0, Math.PI * 2); fg.fill();
+      fg.globalAlpha = 1;
+      feltTex.needsUpdate = true;
+    }
+
+    // Cushions, rails, pockets, body.
+    var cush = mat(C.deep, 0.95), wood = mat(C.rail, 0.55), dark = mat("#2a1a10", 0.7);
+    var CH = 2.9, CT = 2.6, RW = RAIL - CT, RH = 3.3;
+    [[-CT / 2], [W + CT / 2]].forEach(function (s) {
+      box(CT, CH, 87, cush, s[0] - 50, CH / 2, 50.5 - 100);
+      box(CT, CH, 87, cush, s[0] - 50, CH / 2, 149.5 - 100);
+    });
+    box(86, CH, CT, cush, 0, CH / 2, -100 - CT / 2);
+    box(86, CH, CT, cush, 0, CH / 2, 100 + CT / 2);
+    box(RW, RH, L + RAIL * 2, wood, -50 - CT - RW / 2, RH / 2, 0);
+    box(RW, RH, L + RAIL * 2, wood, 50 + CT + RW / 2, RH / 2, 0);
+    box(W + CT * 2, RH, RW, wood, 0, RH / 2, -100 - CT - RW / 2);
+    box(W + CT * 2, RH, RW, wood, 0, RH / 2, 100 + CT + RW / 2);
+    box(W + RAIL * 2 - 2, 13, L + RAIL * 2 - 2, dark, 0, -6.6, 0);
+    [[-44, -92], [44, -92], [-44, 92], [44, 92]].forEach(function (p) { box(10, 48, 10, dark, p[0], -37, p[1]); });
+    var floorGeo = new T.CircleGeometry(900, 48); floorGeo.rotateX(-Math.PI / 2);
+    var floor = new T.Mesh(floorGeo, mat("#0a120f", 1)); floor.position.y = -61; scene.add(floor);
+
+    var holeMat = new T.MeshBasicMaterial({ color: 0x050a08 });
+    POCKET_ART.forEach(function (p) {
+      var c = new T.Mesh(new T.CylinderGeometry(p[2] + 0.3, p[2] + 0.3, RH + 0.12, 28), holeMat);
+      c.position.set(p[0] - 50, RH / 2 + 0.03, p[1] - 100); scene.add(c);
+    });
+    var sandRing = new T.Mesh(new T.TorusGeometry(5.4, 0.5, 8, 36), new T.MeshBasicMaterial({ color: C.sand }));
+    sandRing.rotation.x = Math.PI / 2; scene.add(sandRing);
+
+    var dGeo = new T.CircleGeometry(0.75, 12); dGeo.rotateX(-Math.PI / 2);
+    var dMat = new T.MeshBasicMaterial({ color: C.card });
+    function diamond(x, z) { var o = new T.Mesh(dGeo, dMat); o.position.set(x, RH + 0.03, z); scene.add(o); }
+    var q;
+    for (q = 1; q < 4; q++) { diamond(q * 25 - 50, -100 - CT - RW / 2); diamond(q * 25 - 50, 100 + CT + RW / 2); }
+    for (q = 1; q < 8; q++) if (q !== 4) { diamond(-50 - CT - RW / 2, q * 25 - 100); diamond(50 + CT + RW / 2, q * 25 - 100); }
+
+    // Balls. The cue ball carries red dots so its spin is visible.
+    function ballTexture(color, n) {
+      var c = document.createElement("canvas"); c.width = 256; c.height = 128;
+      var g = c.getContext("2d");
+      g.fillStyle = color; g.fillRect(0, 0, 256, 128);
+      if (n) {
+        [64, 192].forEach(function (u) {
+          g.fillStyle = "#f6f3ea"; g.beginPath(); g.arc(u, 64, 17, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#16221c"; g.font = "bold 24px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+          g.fillText(String(n), u, 66);
+        });
+      } else {
+        g.fillStyle = "#c23b2e";
+        [0, 64, 128, 192, 256].forEach(function (u) { g.beginPath(); g.arc(u, 64, 6, 0, Math.PI * 2); g.fill(); });
+        g.fillRect(0, 0, 256, 6); g.fillRect(0, 122, 256, 6);
+      }
+      var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+    }
+    var sphere = new T.SphereGeometry(R, 32, 20), meshes = [];
+    for (q = 0; q < 5; q++) {
+      var bm = new T.Mesh(sphere, new T.MeshStandardMaterial({
+        map: ballTexture(q === 0 ? "#f6f3ea" : BALL_COLORS[q - 1], q), roughness: 0.22, metalness: 0.05 }));
+      bm.castShadow = true; scene.add(bm); meshes.push(bm);
+    }
+
+    // Cue stick: tip at the group origin, butt trailing along -Y.
+    var stick = new T.Group();
+    var shaft = new T.Mesh(new T.CylinderGeometry(0.28, 0.5, 76, 12), mat("#d9b77a", 0.5)); shaft.position.y = -38.8;
+    var butt = new T.Mesh(new T.CylinderGeometry(0.5, 0.64, 40, 12), mat("#2a1a10", 0.5)); butt.position.y = -96.8;
+    var chalk = new T.Mesh(new T.CylinderGeometry(0.27, 0.28, 0.8, 12), mat(C.chalk, 0.9)); chalk.position.y = -0.4;
+    stick.add(shaft, butt, chalk); scene.add(stick);
+
+    // Aim guides painted on the cloth.
+    function strip(color, op) {
+      var g = new T.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+      var o = new T.Mesh(g, new T.MeshBasicMaterial({ color: color, transparent: true, opacity: op, depthWrite: false }));
+      scene.add(o); return o;
+    }
+    function layStrip(o, x1, y1, x2, y2, w) {
+      var dx = x2 - x1, dz = y2 - y1, len = Math.hypot(dx, dz);
+      o.position.set((x1 + x2) / 2 - 50, 0.08, (y1 + y2) / 2 - 100);
+      o.scale.set(Math.max(len, 0.01), 1, w);
+      o.rotation.y = -Math.atan2(dz, dx);
+    }
+    var aimStrip = strip(0xffffff, 0.7), objStrip = strip(C.chalk, 0.95);
+    var gGeo = new T.RingGeometry(R - 0.4, R, 32); gGeo.rotateX(-Math.PI / 2);
+    var ghost = new T.Mesh(gGeo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+    scene.add(ghost);
+    var pGeo = new T.RingGeometry(R + 1.5, R + 2.1, 32); pGeo.rotateX(-Math.PI / 2);
+    var placeRing = new T.Mesh(pGeo, new T.MeshBasicMaterial({ color: C.chalk }));
+    scene.add(placeRing);
+
+    var YAX = new T.Vector3(0, 1, 0), axis = new T.Vector3(), dq = new T.Quaternion();
+    var ray = new T.Raycaster(), ndc = new T.Vector2(), wide = 0;
+
+    function fit() {
+      var r = stage.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      renderer.setSize(r.width, r.height, false);
+      camera.aspect = r.width / r.height;
+      camera.updateProjectionMatrix();
+    }
+
+    function newHole() {
+      paintFelt();
+      var sp = POCKET_ART[sand];
+      sandRing.position.set(sp[0] - 50, RH + 0.15, sp[1] - 100);
+      meshes.forEach(function (m, k) {
+        m.visible = k < balls.length;
+        m.scale.setScalar(1);
+        m.quaternion.setFromEuler(new T.Euler(-Math.PI / 2 + 0.5, k * 1.3, 0));
+      });
+    }
+
+    function tablePoint(e) {
+      var r = cv.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      var o = ray.ray.origin, d = ray.ray.direction, t = (R - o.y) / d.y;
+      if (!(t > 0)) return null;
+      return { x: o.x + d.x * t + 50, y: o.z + d.z * t + 100 };
+    }
+
+    function aimGuides() {
+      var show = mode === "aim" && cue.on;
+      aimStrip.visible = ghost.visible = stick.visible = show;
+      objStrip.visible = false;
+      placeRing.visible = mode === "place" && cue.on;
+      if (placeRing.visible) placeRing.position.set(cue.x - 50, 0.1, cue.y - 100);
+      if (!show) return;
+      var ux = Math.cos(theta), uy = Math.sin(theta), t = Infinity, hit = null, k;
+      for (k = 1; k < balls.length; k++) {
+        var b = balls[k];
+        if (!b.on) continue;
+        var cx = b.x - cue.x, cy = b.y - cue.y, proj = cx * ux + cy * uy;
+        if (proj <= 0) continue;
+        var disc = proj * proj - (cx * cx + cy * cy - 4 * R * R);
+        if (disc < 0) continue;
+        var tt = proj - Math.sqrt(disc);
+        if (tt < t) { t = tt; hit = b; }
+      }
+      var tw = Infinity;
+      if (ux > 0) tw = Math.min(tw, (W - R - cue.x) / ux);
+      if (ux < 0) tw = Math.min(tw, (R - cue.x) / ux);
+      if (uy > 0) tw = Math.min(tw, (L - R - cue.y) / uy);
+      if (uy < 0) tw = Math.min(tw, (R - cue.y) / uy);
+      if (tw < t) { t = tw; hit = null; }
+      t = Math.max(t, 0);
+      var gx = cue.x + ux * t, gy = cue.y + uy * t;
+      layStrip(aimStrip, cue.x, cue.y, gx, gy, 0.45);
+      ghost.position.set(gx - 50, 0.09, gy - 100);
+      if (hit) {
+        var hx = hit.x - gx, hy = hit.y - gy, hl = Math.hypot(hx, hy) || 1;
+        objStrip.visible = true;
+        layStrip(objStrip, hit.x, hit.y, hit.x + hx / hl * 20, hit.y + hy / hl * 20, 0.6);
+      }
+      // Stick lines up with the chosen tip position and draws back with the power bar.
+      var a = tip.a, bb = tip.b, c = Math.sqrt(Math.max(0, 1 - a * a - bb * bb)), el = 0.11;
+      axis.set(ux * Math.cos(el), -Math.sin(el), uy * Math.cos(el));
+      stick.quaternion.setFromUnitVectors(YAX, axis);
+      var back = R * c + 0.7 + pull * 26;
+      stick.position.set(
+        cue.x - 50 + a * R * -uy - axis.x * back,
+        R + bb * R - axis.y * back,
+        cue.y - 100 + a * R * ux - axis.z * back);
+    }
+
+    function frame(dt, spinDt) {
+      balls.forEach(function (b, k) {
+        var m = meshes[k];
+        if (b.on) {
+          m.visible = true; m.scale.setScalar(1);
+          m.position.set(b.x - 50, R, b.y - 100);
+          if (spinDt > 0) {
+            var wx = -b.sy / R, wy = b.wz, wzz = b.sx / R, wm = Math.sqrt(wx * wx + wy * wy + wzz * wzz);
+            if (wm > 1e-4) {
+              axis.set(wx / wm, wy / wm, wzz / wm);
+              dq.setFromAxisAngle(axis, wm * spinDt);
+              m.quaternion.premultiply(dq);
+            }
+          }
+        } else if (b.sink) {
+          b.sink.t += dt;
+          var f = b.sink.t / 0.25;
+          if (f >= 1) { m.visible = false; b.sink = null; }
+          else {
+            m.position.set(b.sink.x + (b.sink.px - b.sink.x) * f - 50, R - f * 5, b.sink.y + (b.sink.py - b.sink.y) * f - 100);
+            m.scale.setScalar(1 - 0.35 * f);
+          }
+        } else m.visible = false;
+      });
+
+      if (cue.on) { lastCue.x = cue.x; lastCue.y = cue.y; }
+      // While the balls roll, back up and rise until the whole table is in frame,
+      // then ease back behind the cue ball once everything stops.
+      var rolling = mode === "rolling";
+      wide += ((rolling ? 1 : 0) - wide) * (1 - Math.exp(-dt * 4));
+      var center = overhead || rolling;
+      var gx = center ? 50 : lastCue.x, gy = center ? 100 : lastCue.y;
+      var kf = 1 - Math.exp(-dt * (rolling ? 4 : 6));
+      tgt.x += (gx - tgt.x) * kf; tgt.y += (gy - tgt.y) * kf;
+      var vHalf = 23 * Math.PI / 180, hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+      var fitD = Math.min(520, 108 / Math.sin(Math.min(vHalf, hHalf)));
+      var ePhi = phi + (Math.max(phi, 1.0) - phi) * wide;
+      var eD = camD + (Math.max(camD, fitD) - camD) * wide;
+      var lead = 0.16 * (1 - wide);
+      var ux = Math.cos(theta), uy = Math.sin(theta), cp = Math.cos(ePhi), sn = Math.sin(ePhi);
+      camera.position.set(tgt.x - 50 - ux * eD * cp, R + eD * sn, tgt.y - 100 - uy * eD * cp);
+      camera.lookAt(tgt.x - 50 + ux * eD * lead * cp, R, tgt.y - 100 + uy * eD * lead * cp);
+
+      aimGuides();
+      renderer.render(scene, camera);
+    }
+
+    // Pointer: one finger walks around the cue ball, two fingers zoom, and in
+    // ball-in-hand a drag that starts on the cue ball moves it.
+    var ptrs = {}, count = 0, pinch = null, grab = null;
+    function spread() {
+      var k = Object.keys(ptrs);
+      return Math.hypot(ptrs[k[0]].x - ptrs[k[1]].x, ptrs[k[0]].y - ptrs[k[1]].y);
+    }
+    cv.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; count = Object.keys(ptrs).length;
+      if (count === 2) { pinch = { d: spread(), camD: camD }; grab = null; }
+      else if (count === 1 && mode === "place") {
+        var p = tablePoint(e);
+        if (p && Math.hypot(p.x - cue.x, p.y - cue.y) < 9) grab = { id: e.pointerId, ox: cue.x - p.x, oy: cue.y - p.y };
+      }
+    });
+    cv.addEventListener("pointermove", function (e) {
+      var p = ptrs[e.pointerId];
+      if (!p) return;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (count === 2 && pinch) {
+        camD = Math.max(32, Math.min(340, pinch.camD * pinch.d / Math.max(20, spread())));
+      } else if (grab && grab.id === e.pointerId) {
+        var tp = tablePoint(e);
+        if (tp) {
+          var nx = Math.max(R + 0.6, Math.min(W - R - 0.6, tp.x + grab.ox));
+          var ny = Math.max(R + 0.6, Math.min(L - R - 0.6, tp.y + grab.oy));
+          if (spotFree(nx, ny)) { cue.x = nx; cue.y = ny; }
+        }
+      } else if (count === 1) {
+        theta -= dx * 0.0042;
+        phi = Math.max(0.1, Math.min(1.45, phi + dy * 0.004));
+      }
+    });
+    function up(e) {
+      delete ptrs[e.pointerId]; count = Object.keys(ptrs).length;
+      if (count < 2) pinch = null;
+      if (grab && grab.id === e.pointerId) grab = null;
+    }
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      camD = Math.max(32, Math.min(340, camD * Math.exp(e.deltaY * 0.001)));
+    }, { passive: false });
+
+    return { fit: fit, newHole: newHole, frame: frame };
+  }
+
+  /* ---------- loop and boot ---------- */
+
+  var last = 0, acc = 0;
+  function tick(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0);
+    last = ts;
+    var spinDt = 0;
+    if (mode === "rolling") {
+      acc += dt;
+      while (acc >= STEP) { physics(STEP); acc -= STEP; }
+      spinDt = dt;
+      if (atRest()) { acc = 0; settle(); }
+    }
+    view.frame(dt, spinDt);
+    requestAnimationFrame(tick);
+  }
+
+  function start(data) {
+    var s0 = data && Array.isArray(data.scores) ? data : null;
+    if (!s0) {
+      try { s0 = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { s0 = null; }
+    }
+    if (s0 && Array.isArray(s0.scores) && s0.scores.length === 18) {
+      scores = s0.scores.map(function (v) { return typeof v === "number" ? v : null; });
+      if (typeof s0.hole === "number") hole = Math.max(0, Math.min(17, s0.hole | 0));
+    }
+    try {
+      if (!window.THREE) throw new Error("no three");
+      view = makeView();
+    } catch (e) {
+      loadHole(hole);
+      hint("3D graphics could not start on this device. Try another browser.");
+      return;
+    }
+    view.fit();
+    loadHole(hole);
+    if (window.ResizeObserver) new ResizeObserver(view.fit).observe(stage);
+    window.addEventListener("resize", view.fit);
+    var hot = window.claude && window.claude.hot;
+    if (hot && hot.snapshot) hot.snapshot(function () { return { hole: hole, scores: scores }; });
+    requestAnimationFrame(tick);
+  }
+
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.ready) hot.ready(start);
+  else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>

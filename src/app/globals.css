@@ -1,0 +1,257 @@
+/* Layout idea: one screen. Dark pool hall around a 3D table; the controls float
+   over the table and the only bright surface is the paper scorecard at the bottom. */
+:root {
+  color-scheme: dark;
+  --hall: #0e1714;
+  --panel: #18251f;
+  --felt: #1f7a55;
+  --felt-deep: #155c3e;
+  --rail: #5b3a21;
+  --chalk: #86bde0;
+  --card: #f0e9d4;
+  --ink: #1b2a23;
+  --under: #c23b2e;
+  --water: #2f86c4;
+  --sand: #d9bd7c;
+  --text: #e9f0ea;
+  --muted: #8ea69a;
+  --display: var(--font-display), Rockwell, Georgia, serif;
+  --body: var(--font-body), "Arial Narrow", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--hall);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 16px;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.app {
+  height: 100dvh;
+  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--chalk); outline-offset: 2px; }
+
+header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px 8px;
+}
+.title { display: flex; align-items: center; gap: 6px; }
+.title h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  margin: 0;
+  min-width: 3.5em;
+  text-align: center;
+}
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 4px;
+}
+.nav {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 1px solid #2c4136;
+  background: var(--panel);
+  font-size: 20px;
+  line-height: 1;
+}
+.stats { display: flex; gap: 10px; flex: none; font-variant-numeric: tabular-nums; }
+.stat { text-align: right; }
+.stat b { display: block; font-family: var(--display); font-size: 22px; line-height: 1.05; }
+.stat span { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+.stage { position: relative; flex: 1; min-height: 340px; overflow: hidden; }
+.cv { position: absolute !important; inset: 0; }
+.cv canvas { touch-action: none; display: block; }
+.float { position: absolute; touch-action: none; }
+.lbl {
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-shadow: 0 1px 3px rgba(0,0,0,.8);
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.viewBtn {
+  position: absolute; top: 10px; right: 12px;
+  padding: 7px 11px;
+  border-radius: 4px;
+  border: 1px solid #2c4136;
+  background: rgba(24,37,31,.85);
+  font-size: 13px; font-weight: 600;
+}
+
+/* Cue ball face: put the chalk mark where the tip should hit. */
+.spinWrap { left: 12px; bottom: 12px; width: 92px; }
+.spin {
+  position: relative;
+  width: 92px; height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffffff, #e6e1d2 60%, #c9c3b1);
+  box-shadow: 0 6px 16px rgba(0,0,0,.5);
+  touch-action: none;
+  cursor: crosshair;
+}
+.spin::before {
+  content: "";
+  position: absolute; inset: 25%;
+  border: 1px dashed rgba(27,42,35,.4);
+  border-radius: 50%;
+}
+.spin::after {
+  content: "";
+  position: absolute; left: 50%; top: 50%;
+  width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(27,42,35,.3);
+}
+.spin i {
+  position: absolute; left: 50%; top: 50%;
+  width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--chalk);
+  border: 2px solid #1d4c6e;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fineWrap { left: 118px; right: 62px; bottom: 12px; }
+.fine {
+  height: 34px;
+  border-radius: 4px;
+  border: 1px solid #2c4136;
+  background:
+    repeating-linear-gradient(90deg, rgba(233,240,234,.5) 0 1px, transparent 1px 10px),
+    rgba(24,37,31,.85);
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.powerWrap { right: 12px; bottom: 12px; width: 38px; }
+.power {
+  position: relative;
+  width: 38px; height: 190px;
+  border-radius: 19px;
+  border: 1px solid #2c4136;
+  background: rgba(24,37,31,.85);
+  overflow: hidden;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.power .fill {
+  position: absolute; left: 0; right: 0; top: 0;
+  height: 0;
+  background: linear-gradient(#86bde0, #c23b2e);
+  opacity: .8;
+}
+.power .knob {
+  position: absolute; left: 3px; top: 3px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 2px 6px rgba(0,0,0,.5);
+}
+
+.result {
+  position: absolute;
+  left: 50%; top: 45%;
+  transform: translate(-50%, -50%);
+  width: min(280px, calc(100% - 48px));
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 20px 18px 16px;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(0,0,0,.5);
+  z-index: 3;
+}
+.result[hidden] { display: none; }
+.result h2 { font-family: var(--display); font-size: 40px; line-height: 1; margin: 0 0 6px; text-wrap: balance; }
+.result h2.under { color: var(--under); }
+.result p { margin: 0 0 16px; font-size: 17px; }
+.result .row { display: flex; gap: 8px; }
+.result button {
+  flex: 1;
+  padding: 10px 8px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+.result button.primary { background: var(--ink); color: var(--card); }
+
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-height: 52px; }
+.hint { flex: 1; font-size: 15px; line-height: 1.25; color: var(--text); }
+.bar button {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid #2c4136;
+  background: var(--panel);
+  font-weight: 600;
+  font-size: 14px;
+}
+.bar button.go { background: var(--chalk); border-color: var(--chalk); color: #0d1d28; }
+.bar button[hidden] { display: none; }
+
+.card {
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+  border-top: 3px solid var(--felt-deep);
+}
+.card .labels, .card .cell {
+  display: grid;
+  grid-template-rows: 20px 20px 28px;
+  align-items: center;
+  justify-items: center;
+  flex: none;
+  border: 0;
+  border-right: 1px solid rgba(27,42,35,.16);
+  background: transparent;
+  color: var(--ink);
+  padding: 3px 0 5px;
+}
+.card .labels {
+  position: sticky; left: 0; z-index: 1;
+  background: var(--card);
+  justify-items: start;
+  padding-left: 16px; padding-right: 10px;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #55685e;
+}
+.card .cell { width: 40px; font-size: 15px; }
+.card .cell .h { font-weight: 600; color: var(--felt-deep); }
+.card .cell .p { color: #55685e; }
+.card .cell[aria-current="true"] { background: #e2d9bd; box-shadow: inset 0 -3px 0 var(--felt); }
+.card .cell.total { width: 56px; cursor: default; font-weight: 600; }
+.mark { display: inline-grid; place-items: center; width: 23px; height: 23px; font-style: normal; font-weight: 600; }
+.mark.birdie { border: 1.5px solid var(--under); border-radius: 50%; color: var(--under); }
+.mark.eagle { border: 1.5px solid var(--under); border-radius: 50%; color: var(--under);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--under); }
+.mark.bogey { border: 1.5px solid var(--ink); }
+.mark.double { border: 1.5px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
